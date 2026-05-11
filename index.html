@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TikTok · Hands-free Controls</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --ink: #161823;
+    --muted: #86868f;
+    --line: #f1f1f2;
+    --soft: #f6f6f7;
+    --pink: #fe2c55;
+    --cyan: #25f4ee;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: var(--ink);
+    background: #e8e8e8;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  /* Single-screen app, no internal scroll */
+  .app {
+    width: 100%;
+    max-width: 390px;
+    height: 720px;
+    max-height: calc(100vh - 32px);
+    background: var(--bg);
+    border-radius: 22px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+    position: relative;
+  }
+
+  /* Nav bar */
+  .navbar {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+
+  .nav-back {
+    background: none;
+    border: none;
+    font-size: 22px;
+    color: var(--ink);
+    cursor: pointer;
+    padding: 0;
+    margin-right: 10px;
+    line-height: 1;
+    width: 22px;
+  }
+
+  .nav-title {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    margin-right: 32px;
+  }
+
+  /* Main content - flex column, no scroll */
+  .content {
+    flex: 1;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Compact hero */
+  .hero {
+    background: linear-gradient(135deg, #fe2c55 0%, #25f4ee 100%);
+    border-radius: 12px;
+    padding: 10px 12px;
+    color: white;
+    margin-bottom: 10px;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: -15px;
+    right: -15px;
+    width: 70px;
+    height: 70px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 50%;
+    animation: floatBlob 6s ease-in-out infinite;
+  }
+
+  @keyframes floatBlob {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(-8px, 8px); }
+  }
+
+  .hero-badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.25);
+    padding: 2px 6px;
+    border-radius: 8px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .hero h1 {
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Section label */
+  .section-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 6px;
+    padding-left: 2px;
+    flex-shrink: 0;
+  }
+
+  /* Gestures grid 3x2 */
+  .gestures {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+
+  .gesture {
+    background: var(--soft);
+    border: 1.5px solid transparent;
+    border-radius: 10px;
+    padding: 8px 4px;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--ink);
+    text-align: center;
+    transition: all 0.2s ease;
+  }
+
+  .gesture:hover {
+    background: #efefef;
+  }
+
+  .gesture.selected {
+    background: white;
+    border-color: var(--pink);
+    box-shadow: 0 2px 8px rgba(254,44,85,0.15);
+  }
+
+  .g-icon {
+    font-size: 22px;
+    line-height: 1;
+    margin-bottom: 4px;
+    transition: transform 0.3s ease;
+  }
+
+  .gesture.selected .g-icon {
+    transform: scale(1.15);
+  }
+
+  .g-name {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .gesture.selected .g-name {
+    color: var(--pink);
+  }
+
+  /* Tutorial - always reserves space */
+  .tutorial {
+    background: var(--soft);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .tut-demo {
+    flex: 1;
+    min-height: 0;
+    background: linear-gradient(135deg, #161823 0%, #2a2c3a 100%);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .tut-emoji {
+    font-size: 46px;
+    line-height: 1;
+    animation: bounce 1.6s ease-in-out infinite;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.3));
+    z-index: 2;
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-6px) scale(1.05); }
+  }
+
+  .tut-ring {
+    position: absolute;
+    width: 76px;
+    height: 76px;
+    border: 2px solid var(--pink);
+    border-radius: 50%;
+    animation: ringPulse 1.6s ease-out infinite;
+  }
+
+  @keyframes ringPulse {
+    0% { transform: scale(0.6); opacity: 0.9; }
+    100% { transform: scale(1.6); opacity: 0; }
+  }
+
+  .tut-arrow {
+    position: absolute;
+    color: var(--cyan);
+    font-size: 20px;
+    font-weight: 700;
+    animation: arrowMove 1.4s ease-in-out infinite;
+    z-index: 3;
+  }
+
+  .tut-arrow.down { right: 28%; }
+  .tut-arrow.right { bottom: 24%; }
+
+  @keyframes arrowMove {
+    0%, 100% { transform: translate(0, -4px); opacity: 0.5; }
+    50% { transform: translate(0, 4px); opacity: 1; }
+  }
+
+  .tut-text {
+    flex-shrink: 0;
+  }
+
+  .tut-title {
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+
+  .tut-desc {
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    font-size: 11px;
+    padding: 20px;
+    align-self: center;
+    margin: auto;
+  }
+
+  /* CTA */
+  .cta {
+    width: 100%;
+    padding: 12px;
+    background: var(--pink);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  .cta:hover {
+    transform: translateY(-1px);
+  }
+
+  .cta.active {
+    background: var(--ink);
+  }
+
+  /* Success screen */
+  .success {
+    position: absolute;
+    inset: 0;
+    background: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+    z-index: 20;
+  }
+
+  .success.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .check-wrap {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #fe2c55 0%, #25f4ee 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+    position: relative;
+    transform: scale(0);
+    transition: transform 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  }
+
+  .success.show .check-wrap {
+    transform: scale(1);
+  }
+
+  .check-wrap::before,
+  .check-wrap::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    border: 2px solid var(--pink);
+    opacity: 0;
+  }
+
+  .check-wrap::before {
+    inset: -8px;
+    animation: ripple 2s ease-out infinite;
+  }
+
+  .check-wrap::after {
+    inset: -8px;
+    animation: ripple 2s ease-out 0.6s infinite;
+  }
+
+  @keyframes ripple {
+    0% { transform: scale(0.9); opacity: 0.6; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+
+  .check-svg {
+    width: 48px;
+    height: 48px;
+  }
+
+  .check-svg path {
+    stroke: white;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    stroke-dasharray: 50;
+    stroke-dashoffset: 50;
+    transition: stroke-dashoffset 0.6s ease 0.3s;
+  }
+
+  .success.show .check-svg path {
+    stroke-dashoffset: 0;
+  }
+
+  .success h2 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.4s ease 0.5s;
+  }
+
+  .success p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+    text-align: center;
+    margin-bottom: 32px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.4s ease 0.6s;
+  }
+
+  .success.show h2,
+  .success.show p {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .success-btn {
+    padding: 12px 28px;
+    background: transparent;
+    color: var(--ink);
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.4s ease 0.7s, background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .success.show .success-btn {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .success-btn:hover {
+    border-color: var(--ink);
+    background: var(--soft);
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--ink);
+    color: white;
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 10;
+    pointer-events: none;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Nav bar -->
+  <div class="navbar">
+    <button class="nav-back" aria-label="Back">‹</button>
+    <div class="nav-title">Hands-free Controls</div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- Hero -->
+    <div class="hero">
+      <span class="hero-badge">New · Beta</span>
+      <h1>Watch TikTok without using your hands.</h1>
+    </div>
+
+    <!-- Gestures grid -->
+    <div class="section-label">Choose a gesture</div>
+    <div class="gestures">
+      <button class="gesture" data-id="look">
+        <div class="g-icon">👀</div>
+        <div class="g-name">Look down</div>
+      </button>
+      <button class="gesture" data-id="smile">
+        <div class="g-icon">😊</div>
+        <div class="g-name">Smile</div>
+      </button>
+      <button class="gesture" data-id="tongue">
+        <div class="g-icon">👅</div>
+        <div class="g-name">Tongue</div>
+      </button>
+      <button class="gesture" data-id="tilt">
+        <div class="g-icon">🤨</div>
+        <div class="g-name">Tilt head</div>
+      </button>
+      <button class="gesture" data-id="mouth">
+        <div class="g-icon">😮</div>
+        <div class="g-name">Open mouth</div>
+      </button>
+      <button class="gesture" data-id="wink">
+        <div class="g-icon">😉</div>
+        <div class="g-name">Wink</div>
+      </button>
+    </div>
+
+    <!-- Tutorial -->
+    <div class="tutorial" id="tutorial">
+      <div class="tut-demo" id="tutDemo">
+        <div class="empty-state" id="emptyState">
+          Tap a gesture above to see how it works
+        </div>
+      </div>
+      <div class="tut-text" id="tutText" style="display:none">
+        <div class="tut-title" id="tutTitle"></div>
+        <div class="tut-desc" id="tutDesc"></div>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <button class="cta" id="cta" onclick="toggleSession(this)">Start hands-free session</button>
+
+  </div>
+
+  <!-- Success screen -->
+  <div class="success" id="success">
+    <div class="check-wrap">
+      <svg class="check-svg" viewBox="0 0 48 48">
+        <path d="M12 24 L20 32 L36 16" />
+      </svg>
+    </div>
+    <h2>All set!</h2>
+    <p>You're now controlling TikTok hands-free.<br>Just relax and use your gestures.</p>
+    <button class="success-btn" onclick="closeSuccess()">Got it</button>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">✨ Session started</div>
+
+</div>
+
+<script>
+  const tutorials = {
+    look: {
+      emoji: '👀',
+      arrow: 'down',
+      title: 'Look down to scroll',
+      desc: 'Move your eyes down (not your head) to load the next video. Trigger: ~0.5s.'
+    },
+    smile: {
+      emoji: '😊',
+      arrow: null,
+      title: 'Smile to like',
+      desc: 'A clear smile, held for a moment, sends the same like as a double-tap.'
+    },
+    tongue: {
+      emoji: '👅',
+      arrow: null,
+      title: 'Stick out tongue to save',
+      desc: 'Brief tongue-out gesture adds the video to your Favorites collection.'
+    },
+    tilt: {
+      emoji: '🤨',
+      arrow: 'right',
+      title: 'Tilt head to skip',
+      desc: 'Tilt right to skip 5 seconds forward. Tilt left to rewind 5 seconds.'
+    },
+    mouth: {
+      emoji: '😮',
+      arrow: null,
+      title: 'Open mouth for comments',
+      desc: 'Open your mouth in an "O" shape to slide up the comments panel.'
+    },
+    wink: {
+      emoji: '😉',
+      arrow: null,
+      title: 'Wink to follow',
+      desc: 'A deliberate one-eye wink follows the current creator. Wink again to unfollow.'
+    }
+  };
+
+  const gestures = document.querySelectorAll('.gesture');
+  const tutDemo = document.getElementById('tutDemo');
+  const emptyState = document.getElementById('emptyState');
+  const tutText = document.getElementById('tutText');
+  const tutTitle = document.getElementById('tutTitle');
+  const tutDesc = document.getElementById('tutDesc');
+
+  let currentSelected = null;
+
+  function showTutorial(id) {
+    const t = tutorials[id];
+    emptyState.style.display = 'none';
+
+    // Build demo content
+    let arrowHTML = '';
+    if (t.arrow === 'down') arrowHTML = '<div class="tut-arrow down">↓</div>';
+    else if (t.arrow === 'right') arrowHTML = '<div class="tut-arrow right">→</div>';
+
+    tutDemo.innerHTML = `
+      <div class="tut-ring"></div>
+      <div class="tut-emoji">${t.emoji}</div>
+      ${arrowHTML}
+    `;
+
+    tutTitle.textContent = t.title;
+    tutDesc.textContent = t.desc;
+    tutText.style.display = 'block';
+  }
+
+  function clearTutorial() {
+    tutDemo.innerHTML = '<div class="empty-state">Tap a gesture above to see how it works</div>';
+    tutText.style.display = 'none';
+  }
+
+  gestures.forEach(g => {
+    g.addEventListener('click', () => {
+      const id = g.dataset.id;
+      if (currentSelected === id) {
+        g.classList.remove('selected');
+        currentSelected = null;
+        clearTutorial();
+        return;
+      }
+      gestures.forEach(x => x.classList.remove('selected'));
+      g.classList.add('selected');
+      currentSelected = id;
+      showTutorial(id);
+    });
+  });
+
+  const successScreen = document.getElementById('success');
+  const toast = document.getElementById('toast');
+  let toastTimer;
+
+  function toggleSession(btn) {
+    successScreen.classList.add('show');
+  }
+
+  function closeSuccess() {
+    successScreen.classList.remove('show');
+    // Reset UI back to idle so it feels like a fresh session
+    document.querySelectorAll('.gesture').forEach(x => x.classList.remove('selected'));
+    currentSelected = null;
+    clearTutorial();
+    const cta = document.getElementById('cta');
+    cta.textContent = 'Start hands-free session';
+    cta.classList.remove('active');
+  }
+</script>
+
+</body>
+</html>
